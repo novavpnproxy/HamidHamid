@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import 'home_screen.dart';
-import '../services/storage_service.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -18,25 +17,24 @@ class _SplashScreenState extends State<SplashScreen>
   late final Animation<double> _fade;
   late final Animation<double> _scale;
   Timer? _timer;
-  bool _lightTheme = false;
+
+  static const Color _background = Color(0xFF080B20);
+  static const Color _cyan = Color(0xFF38CFFF);
+  static const Color _red = Color(0xFFFF4655);
 
   @override
   void initState() {
     super.initState();
-    StorageService().readLightTheme().then((value) {
-      if (mounted) setState(() => _lightTheme = value);
-    });
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 900),
     );
     _fade = CurvedAnimation(parent: _controller, curve: Curves.easeIn);
-    _scale = Tween<double>(begin: .94, end: 1).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeOutBack),
+    _scale = Tween<double>(begin: .96, end: 1).animate(
+      CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic),
     );
     _controller.forward();
 
-    // Show one complete branded splash for four seconds, then open the app.
     _timer = Timer(const Duration(seconds: 4), () {
       if (!mounted) return;
       Navigator.of(context).pushReplacement(
@@ -52,159 +50,92 @@ class _SplashScreenState extends State<SplashScreen>
     super.dispose();
   }
 
-  TextStyle _neonStyle({
-    required double fontSize,
+  TextStyle _glow({
+    required double size,
     required Color color,
-    required double letterSpacing,
-  }) =>
-      TextStyle(
-        fontSize: fontSize,
-        fontWeight: FontWeight.w900,
-        letterSpacing: letterSpacing,
-        color: color,
-        shadows: [
-          Shadow(color: color.withValues(alpha: .95), blurRadius: 9),
-          Shadow(color: color.withValues(alpha: .75), blurRadius: 20),
-          Shadow(color: color.withValues(alpha: .48), blurRadius: 34),
-        ],
-      );
+    required double spacing,
+  }) {
+    return TextStyle(
+      color: color,
+      fontSize: size,
+      fontWeight: FontWeight.w900,
+      letterSpacing: spacing,
+      shadows: [
+        Shadow(color: color.withValues(alpha: .8), blurRadius: 12),
+        Shadow(color: color.withValues(alpha: .35), blurRadius: 26),
+      ],
+    );
+  }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-        backgroundColor:
-            _lightTheme ? const Color(0xFFF2F7FF) : const Color(0xFF071321),
-        body: Container(
-          width: double.infinity,
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: _lightTheme
-                  ? const [
-                      Color(0xFFF9FCFF),
-                      Color(0xFFEAF3FF),
-                      Color(0xFFDCEBFF),
-                    ]
-                  : const [
-                      Color(0xFF101A2B),
-                      Color(0xFF091321),
-                      Color(0xFF050D18),
-                    ],
-            ),
-          ),
-          child: SafeArea(
-            child: FadeTransition(
-              opacity: _fade,
-              child: ScaleTransition(
-                scale: _scale,
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Spacer(flex: 2),
-                    Text(
-                      'NOVA VPN',
-                      textAlign: TextAlign.center,
-                      style: _neonStyle(
-                        fontSize: 27,
-                        color: const Color(0xFF38CFFF),
-                        letterSpacing: 4.0,
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                    Container(
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(38),
-                        boxShadow: [
-                          BoxShadow(
-                            color: const Color(0xFF38CFFF)
-                                .withValues(alpha: .40),
-                            blurRadius: 38,
-                            spreadRadius: 5,
-                          ),
-                          BoxShadow(
-                            color: const Color(0xFFFFFF33)
-                                .withValues(alpha: .22),
-                            blurRadius: 52,
-                            spreadRadius: 2,
-                          ),
-                        ],
-                      ),
-                      child: Image.asset(
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: _background,
+      body: SafeArea(
+        child: SizedBox.expand(
+          child: FadeTransition(
+            opacity: _fade,
+            child: ScaleTransition(
+              scale: _scale,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final logoSize =
+                      (constraints.maxWidth * .57).clamp(160.0, 240.0);
+                  return Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Spacer(flex: 3),
+                      Image.asset(
                         'assets/brand/nova_logo_new.jpg',
-                        width: 220,
-                        height: 220,
+                        width: logoSize,
+                        height: logoSize,
                         fit: BoxFit.contain,
                         filterQuality: FilterQuality.high,
                       ),
-                    ),
-                    const SizedBox(height: 24),
-                    Text(
-                      'JEYRAN GROUP',
-                      textAlign: TextAlign.center,
-                      style: _neonStyle(
-                        fontSize: 20,
-                        color: const Color(0xFFFF4655),
-                        letterSpacing: 2.8,
+                      const SizedBox(height: 22),
+                      Text(
+                        'NOVA VPN',
+                        textAlign: TextAlign.center,
+                        style: _glow(size: 27, color: _cyan, spacing: 4),
                       ),
-                    ),
-                    const SizedBox(height: 13),
-                    Text(
-                      'اینترنت آزاد را با ما تجربه کنید',
-                      textAlign: TextAlign.center,
-                      textDirection: TextDirection.rtl,
-                      style: _neonStyle(
-                        fontSize: 16,
-                        color: const Color(0xFF38CFFF),
-                        letterSpacing: 0,
+                      const SizedBox(height: 13),
+                      Text(
+                        'JEYRAN GROUP',
+                        textAlign: TextAlign.center,
+                        style: _glow(size: 19, color: _red, spacing: 2.8),
                       ),
-                    ),
-                    const Spacer(flex: 2),
-                    const Padding(
-                      padding: EdgeInsets.only(bottom: 22),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            '30071366',
-                            textDirection: TextDirection.ltr,
-                            style: TextStyle(
-                              color: Color(0xFF38CFFF),
-                              fontSize: 15,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: 2.2,
-                              shadows: [
-                                Shadow(
-                                  color: Color(0xFF38CFFF),
-                                  blurRadius: 14,
-                                ),
-                              ],
+                      const Spacer(flex: 3),
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 22),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              '300766',
+                              textDirection: TextDirection.ltr,
+                              style: _glow(size: 15, color: _red, spacing: 2.2),
                             ),
-                          ),
-                          SizedBox(height: 5),
-                          Text(
-                            '4.6.6.0',
-                            textDirection: TextDirection.ltr,
-                            style: TextStyle(
-                              color: Color(0xFFFFFF33),
-                              fontSize: 13,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 1.8,
-                              shadows: [
-                                Shadow(
-                                  color: Color(0xFFFFFF33),
-                                  blurRadius: 13,
-                                ),
-                              ],
+                            const SizedBox(height: 7),
+                            Text(
+                              '4.6.6.0',
+                              textDirection: TextDirection.ltr,
+                              style: _glow(
+                                size: 13,
+                                color: _cyan,
+                                spacing: 1.8,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
-                ),
+                    ],
+                  );
+                },
               ),
             ),
           ),
         ),
-      );
+      ),
+    );
+  }
 }
