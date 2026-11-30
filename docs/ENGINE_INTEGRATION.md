@@ -53,3 +53,8 @@ Workflow commits f43291b3305183dc31391020f2a16a275cf32d76 and a2758b8a6fc9602c2d
 - This first phase exposes **VLESS + Reality only** because the currently pinned Android engine is Xray-based. WireGuard and AmneziaWG are not yet wired into the Android data plane and must not be advertised as working.
 - The partner API key has not yet been configured in the hosting environment, and no live Vox user/config has been created or fetched. CI for the integration is pending; no build, real connection, or traffic-throughput result is claimed.
 - Relevant commits in `HamidHamid`: backend client `952628a4609edaca73c5253e07e0a3f797650a3b`; route wiring `7b4708bf19af31d42b19e2091ab69bed44e47633`; app integration `698ff5a5bc3376477388e3dace4be8a08500db04`; latest app test `b7ff9bed96d61662bcbfa07bf548d3f47930f429`.
+
+
+## WireGuard admin-profile groundwork — 2026-11-30
+
+The admin API and Persian admin panel now accept a complete WireGuard INI profile with validation of interface/peer sections, 32-byte base64 keys, IP/CIDR fields, endpoint port, MTU, and keepalive. WireGuard records are intentionally forced to disabled state: the Android client still uses the Xray-based flutter_v2ray_client engine and cannot consume WireGuard INI. The panel warns the administrator and prevents enabling a WireGuard record for users. This is profile-management groundwork only, not an end-to-end WireGuard implementation. A separately selected Android WireGuard engine, VPN-service lifecycle integration, data-plane verification, and physical-device tests remain required before activation.
