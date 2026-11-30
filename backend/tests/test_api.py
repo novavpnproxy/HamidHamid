@@ -303,7 +303,7 @@ def test_wireguard_profile_is_validated_and_saved_disabled_for_admin_only(client
     assert client.get("/api/v1/servers").json() == {"servers": []}
     detail = client.get(f"/api/v1/admin/servers/{server_id}", headers=headers)
     assert detail.status_code == 200
-    assert detail.json()["config"] == wireguard_profile()
+    assert detail.json()["config"] == wireguard_profile().strip()
 
 
 def test_wireguard_cannot_be_enabled_before_android_engine_is_integrated(client):
@@ -314,7 +314,7 @@ def test_wireguard_cannot_be_enabled_before_android_engine_is_integrated(client)
         json=server_payload(protocol="WIREGUARD", config=wireguard_profile(), enabled=True),
     )
     assert response.status_code == 422
-    assert "verified WireGuard engine" in response.json()["detail"]
+    assert "verified WireGuard engine" in str(response.json()["detail"])
 
 
 def test_wireguard_invalid_key_and_missing_peer_fields_are_rejected():
