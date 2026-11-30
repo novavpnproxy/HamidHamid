@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import 'loading_screen.dart';
+import 'home_screen.dart';
 import '../services/storage_service.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -36,11 +36,11 @@ class _SplashScreenState extends State<SplashScreen>
     );
     _controller.forward();
 
-    // Keep the logo page, then show the dedicated four-second loading page.
+    // Keep this as the only introductory page, then open the VPN home screen.
     _timer = Timer(const Duration(milliseconds: 3500), () {
       if (!mounted) return;
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const LoadingScreen()),
+        MaterialPageRoute(builder: (_) => const HomeScreen()),
       );
     });
   }
@@ -100,60 +100,52 @@ class _SplashScreenState extends State<SplashScreen>
                     ),
                     const SizedBox(height: 22),
                     const Text(
+                      'NOVA VPN',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 23,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 3.2,
+                        color: Color(0xFF36B9FF),
+                        shadows: [
+                          Shadow(color: Color(0xAA168DFF), blurRadius: 14),
+                          Shadow(color: Color(0x7736B9FF), blurRadius: 24),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    const Text(
                       'JEYRAN GROUP',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 19,
                         fontWeight: FontWeight.w900,
                         letterSpacing: 3.2,
-                        color: const Color(0xFFFF454F),
+                        color: Color(0xFFFF454F),
                         shadows: [
                           Shadow(color: Color(0xCCFF2638), blurRadius: 16),
                           Shadow(color: Color(0x99FF2638), blurRadius: 26),
                         ],
                       ),
                     ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 12),
                     const Text(
-                      'اینترنت آزاد را با ما تجربه کنید',
+                      '30071366',
+                      textDirection: TextDirection.ltr,
                       textAlign: TextAlign.center,
-                      textDirection: TextDirection.rtl,
                       style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w700,
-                        color: const Color(0xFF168DCE),
-                        shadows: [
-                          Shadow(color: Color(0x66249FFF), blurRadius: 13),
-                        ],
+                        color: Color(0xFF36B9FF),
+                        fontSize: 15,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 2.2,
                       ),
                     ),
                     const Spacer(flex: 4),
-                    _SplashBrandFooter(),
                   ],
                 ),
               ),
             ),
           ),
-        ),
-      );
-}
-
-
-class _SplashBrandFooter extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) => const Padding(
-        padding: EdgeInsets.only(bottom: 10),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text('30071366', textDirection: TextDirection.ltr,
-                style: TextStyle(color: Color(0xFF36B9FF), fontSize: 14,
-                    fontWeight: FontWeight.w900, letterSpacing: 2.2)),
-            SizedBox(height: 3),
-            Text('4.6.6.0', textDirection: TextDirection.ltr,
-                style: TextStyle(color: Color(0xFF36B9FF), fontSize: 12,
-                    fontWeight: FontWeight.w800, letterSpacing: 1.5)),
-          ],
         ),
       );
 }
