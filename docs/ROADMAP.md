@@ -33,7 +33,7 @@
 
 ## Protocol and engine constraints
 
-The pinned plugin documents share-link parsing for VLESS, VMess, Trojan, Shadowsocks, and Hysteria. This does not mean every server profile or transport variant is compatible. WireGuard, WARP, MASQUE, and other protocols are not currently exposed as complete, verified end-to-end options in the app. Do not advertise unsupported protocols as working.
+The pinned plugin documents share-link parsing for VLESS, VMess, Trojan, Shadowsocks, and Hysteria. This does not mean every server profile or transport variant is compatible. WireGuard can now be stored as a validated, disabled admin-only profile. It is not exposed to users because the Android client still uses Xray and cannot consume WireGuard INI. WARP, MASQUE, and other protocols are not currently exposed as complete, verified end-to-end options in the app. Do not advertise unsupported protocols as working.
 
 ## Cost and release policy
 
