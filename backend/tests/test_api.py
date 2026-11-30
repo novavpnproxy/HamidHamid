@@ -275,3 +275,55 @@ def test_protocols_outside_current_xray_engine_are_rejected():
             protocol="HYSTERIA2",
             config="hy2://profile",
         )
+
+
+
+def wireguard_profile():
+    return """[Interface]
+PrivateKey = AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+Address = 10.0.0.2/32
+DNS = 1.1.1.1, 8.8.8.8
+
+[Peer]
+PublicKey = AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+Endpoint = vpn.example.com:51820
+AllowedIPs = 0.0.0.0/0, ::/0
+PersistentKeepalive = 25
+"""
+
+
+def test_wireguard_profile_is_validated_and_saved_disabled_for_admin_only(client):
+    headers = admin_headers(client)
+    payload = server_payload(name="WG test", protocol="WIREGUARD", enabled=False, config=wireguard_profile())
+    created = client.post("/api/v1/admin/servers", headers=headers, json=payload)
+    assert created.status_code == 201
+    server_id = created.json()["id"]
+    assert created.json()["protocol"] == "WIREGUARD"
+    assert created.json()["enabled"] is False
+    assert client.get("/api/v1/servers").json() == {"servers": []}
+    detail = client.get(f"/api/v1/admin/servers/{server_id}", headers=headers)
+    assert detail.status_code == 200
+    assert detail.json()["config"] == wireguard_profile()
+
+
+def test_wireguard_cannot_be_enabled_before_android_engine_is_integrated(client):
+    headers = admin_headers(client)
+    response = client.post(
+        "/api/v1/admin/servers",
+        headers=headers,
+        json=server_payload(protocol="WIREGUARD", config=wireguard_profile(), enabled=True),
+    )
+    assert response.status_code == 422
+    assert "verified WireGuard engine" in response.json()["detail"]
+
+
+def test_wireguard_invalid_key_and_missing_peer_fields_are_rejected():
+    invalid_key = wireguard_profile().replace(
+        "PrivateKey = AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+        "PrivateKey = not-a-key",
+    )
+    with pytest.raises(ValidationError):
+        main.ServerInput(name="WG", protocol="WIREGUARD", config=invalid_key)
+    missing_peer = wireguard_profile().replace("AllowedIPs = 0.0.0.0/0, ::/0\n", "")
+    with pytest.raises(ValidationError):
+        main.ServerInput(name="WG", protocol="WIREGUARD", config=missing_peer)
