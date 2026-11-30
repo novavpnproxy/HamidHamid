@@ -3,8 +3,13 @@ from __future__ import annotations
 from .Profile_delivery import install_profile_delivery
 from .vox_client import install_vox_routes
 
+import base64
+import binascii
+import configparser
 import hmac
+import ipaddress
 import json
+import re
 import os
 import re
 import secrets
@@ -29,7 +34,7 @@ JWT_SECRET = os.getenv("JWT_SECRET", "")
 TOKEN_TTL_MINUTES = int(os.getenv("TOKEN_TTL_MINUTES", "30"))
 ALGORITHM = "HS256"
 TOKEN_ISSUER = "nova-vpn-api"
-SUPPORTED_PROTOCOLS = {"VLESS", "VMESS", "TROJAN", "SHADOWSOCKS"}
+SUPPORTED_PROTOCOLS = {"VLESS", "VMESS", "TROJAN", "SHADOWSOCKS", "WIREGUARD"}
 COUNTRY_CODE = re.compile(r"^[A-Z]{2}$")
 PROFILE_SCHEMES = {
     "VLESS": {"vless"},
@@ -37,6 +42,65 @@ PROFILE_SCHEMES = {
     "TROJAN": {"trojan"},
     "SHADOWSOCKS": {"ss", "shadowsocks"},
 }
+
+def validate_wireguard_config(value: str) -> None:
+    parser = configparser.ConfigParser(interpolation=None, strict=True)
+    parser.optionxform = str
+    try:
+        parser.read_string(value)
+    except configparser.Error as exc:
+        raise ValueError("WireGuard configuration is not valid INI syntax") from exc
+    if set(parser.sections()) != {"Interface", "Peer"}:
+        raise ValueError("WireGuard requires one [Interface] and one [Peer] section")
+    interface, peer = parser["Interface"], parser["Peer"]
+    if set(interface) - {"PrivateKey", "Address", "DNS", "MTU"} or set(peer) - {"PublicKey", "PresharedKey", "Endpoint", "AllowedIPs", "PersistentKeepalive"}:
+        raise ValueError("Unsupported WireGuard setting")
+    for section, key in ((interface, "PrivateKey"), (peer, "PublicKey")):
+        try:
+            decoded = base64.b64decode(section.get(key, ""), validate=True)
+        except (binascii.Error, ValueError) as exc:
+            raise ValueError(f"{key} must be valid base64") from exc
+        if len(decoded) != 32:
+            raise ValueError(f"{key} must decode to exactly 32 bytes")
+    if peer.get("PresharedKey", "").strip():
+        try:
+            if len(base64.b64decode(peer["PresharedKey"].strip(), validate=True)) != 32:
+                raise ValueError("PresharedKey must decode to 32 bytes")
+        except (binascii.Error, ValueError) as exc:
+            raise ValueError("PresharedKey must be a valid 32-byte base64 key") from exc
+    if not interface.get("Address", "").strip():
+        raise ValueError("[Interface] requires Address")
+    for key in ("PublicKey", "Endpoint", "AllowedIPs"):
+        if not peer.get(key, "").strip():
+            raise ValueError(f"[Peer] requires {key}")
+    try:
+        for item in interface["Address"].split(","):
+            ipaddress.ip_interface(item.strip())
+        if interface.get("DNS", "").strip():
+            for item in interface["DNS"].split(","):
+                ipaddress.ip_address(item.strip())
+        for item in peer["AllowedIPs"].split(","):
+            ipaddress.ip_network(item.strip(), strict=False)
+    except ValueError as exc:
+        raise ValueError("Invalid WireGuard Address, DNS, or AllowedIPs") from exc
+    endpoint = peer["Endpoint"].strip()
+    match = re.fullmatch(r"(?:\[([0-9A-Fa-f:.]+)\]|([^:\s]+)):(\d{1,5})", endpoint)
+    if not match:
+        raise ValueError("Endpoint must be host:port or [IPv6]:port")
+    if match.group(1):
+        try:
+            ipaddress.IPv6Address(match.group(1))
+        except ValueError as exc:
+            raise ValueError("Invalid endpoint IPv6 address") from exc
+    if not 1 <= int(match.group(3)) <= 65535:
+        raise ValueError("Endpoint port must be 1..65535")
+    keepalive = peer.get("PersistentKeepalive", "").strip()
+    if keepalive and (not keepalive.isdigit() or int(keepalive) > 65535):
+        raise ValueError("Invalid PersistentKeepalive")
+    mtu = interface.get("MTU", "").strip()
+    if mtu and (not mtu.isdigit() or not 576 <= int(mtu) <= 9000):
+        raise ValueError("Invalid MTU")
+
 
 app = FastAPI(title="NOVA VPN API", version="0.3.0", docs_url=None, redoc_url=None)
 _login_attempts: dict[str, list[float]] = {}
@@ -212,13 +276,23 @@ class ServerInput(BaseModel):
                 raise ValueError("Profile JSON is malformed") from exc
             if not isinstance(parsed, dict):
                 raise ValueError("Profile JSON must be an object")
+        elif value.startswith("[Interface]"):
+            pass
         else:
-            raise ValueError("Profile must be a supported protocol URI or JSON object")
+            raise ValueError("Profile must be a supported protocol URI, JSON object, or WireGuard INI profile")
         return value
 
     @model_validator(mode="after")
     def validate_profile_protocol_and_location(self):
-        if "://" in self.config:
+        if self.protocol == "WIREGUARD":
+            if not self.config.startswith("[Interface]"):
+                raise ValueError("WireGuard requires a full [Interface]/[Peer] configuration")
+            validate_wireguard_config(self.config)
+            if self.enabled:
+                raise ValueError("WireGuard is saved as disabled until the Android app has a verified WireGuard engine")
+        elif self.config.startswith("[Interface]"):
+            raise ValueError("WireGuard INI configuration requires the WIREGUARD protocol")
+        elif "://" in self.config:
             scheme = self.config.split("://", 1)[0].lower()
             if scheme not in PROFILE_SCHEMES[self.protocol]:
                 raise ValueError("Profile URI scheme does not match the selected protocol")
