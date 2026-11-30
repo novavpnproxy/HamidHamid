@@ -99,7 +99,7 @@ class VpnService {
   static void _publishWireGuardStatus(String state) {
     final status = V2RayStatus(
       state: state,
-      duration: state == 'CONNECTED' ? '00:00:00' : '00:00:00',
+      duration: '00:00:00',
     );
     _publishStatus(status);
   }
@@ -168,9 +168,8 @@ class VpnService {
     required Duration timeout,
   }) async {
     // اگر قبلاً Xray فعال بوده، ابتدا همان موتور را متوقف می‌کنیم.
-    if (_initialized) {
-      await _engine.stopV2Ray();
-    }
+    await initialize();
+    await _engine.stopV2Ray();
 
     final config = WireGuardConfig.parse(profile);
     final prepared = await _wireGuard.prepare();
