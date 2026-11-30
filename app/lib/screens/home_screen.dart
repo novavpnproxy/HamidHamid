@@ -1037,8 +1037,8 @@ class _HomeScreenState extends State<HomeScreen>
                       onTap: _busy ? null : _toggleConnection,
                       child: AnimatedContainer(
                         duration: const Duration(milliseconds: 260),
-                        width: 148,
-                        height: 76,
+                        width: 86,
+                        height: 66,
                         padding: const EdgeInsets.all(5),
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(48),
@@ -1070,8 +1070,8 @@ class _HomeScreenState extends State<HomeScreen>
                               ? Alignment.centerRight
                               : Alignment.centerLeft,
                           child: Container(
-                            width: 62,
-                            height: 62,
+                            width: 54,
+                            height: 54,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               color: _lightTheme ? const Color(0xFFFFFFFF) : const Color(0xFFECEBF0),
