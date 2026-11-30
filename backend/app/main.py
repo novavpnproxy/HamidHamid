@@ -9,7 +9,6 @@ import configparser
 import hmac
 import ipaddress
 import json
-import re
 import os
 import re
 import secrets
