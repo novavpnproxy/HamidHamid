@@ -104,6 +104,12 @@ class _SplashScreenState extends State<SplashScreen>
                         textAlign: TextAlign.center,
                         style: _glow(size: 19, color: _red, spacing: 2.8),
                       ),
+                      const SizedBox(height: 10),
+                      Text(
+                        'اینترنت آزاد را با ما تجربه کنید',
+                        textAlign: TextAlign.center,
+                        style: _glow(size: 14, color: _cyan, spacing: .2),
+                      ),
                       const Spacer(flex: 3),
                       Padding(
                         padding: const EdgeInsets.only(bottom: 22),
