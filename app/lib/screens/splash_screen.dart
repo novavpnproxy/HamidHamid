@@ -86,7 +86,7 @@ class _SplashScreenState extends State<SplashScreen>
                     children: [
                       const Spacer(flex: 3),
                       Image.asset(
-                        'assets/brand/nova_logo_new.jpg',
+                        'assets/brand/nova_logo_shield_transparent.png',
                         width: logoSize,
                         height: logoSize,
                         fit: BoxFit.contain,
