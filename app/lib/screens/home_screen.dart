@@ -248,7 +248,7 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   Widget _buildAdPlaceholder() => Container(
-        height: 104,
+        height: 140,
         width: double.infinity,
         decoration: BoxDecoration(
           color: _lightTheme ? const Color(0xFFE8F1FC) : const Color(0xFF141B29),
@@ -273,7 +273,7 @@ class _HomeScreenState extends State<HomeScreen>
           smartLinkUri.scheme == 'https' &&
           smartLinkUri.host.isNotEmpty;
       return SizedBox(
-        height: 104,
+        height: 140,
         width: double.infinity,
         child: Material(
           color: _lightTheme ? const Color(0xFFFFFFFF) : const Color(0xFF14131A),
@@ -332,14 +332,14 @@ class _HomeScreenState extends State<HomeScreen>
     if (content.ads.isEmpty) return _buildAdPlaceholder();
     final ad = content.ads[_homeAdIndex % content.ads.length];
     return SizedBox(
-      height: 104,
+      height: 140,
       width: double.infinity,
       child: GestureDetector(
         onTap: () => launchUrl(Uri.parse(ad.targetUrl), mode: LaunchMode.externalApplication),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(18),
           child: Stack(fit: StackFit.expand, children: [
-            Image.network(ad.imageUrl, fit: BoxFit.cover,
+            Image.network(ad.imageUrl, fit: BoxFit.contain,
               errorBuilder: (_, __, ___) => Container(
                 color: const Color(0xFF141D2B), alignment: Alignment.center,
                 child: Text(ad.title, maxLines: 2, overflow: TextOverflow.ellipsis,
@@ -1108,7 +1108,6 @@ class _HomeScreenState extends State<HomeScreen>
                   ),
                 ),
                 const SizedBox(height: 16),
-                _buildHomeAdPlacement(),
                 const SizedBox(height: 10),
                 _buildAnnouncementBar(),
                 const SizedBox(height: 14),
@@ -1244,6 +1243,8 @@ class _HomeScreenState extends State<HomeScreen>
                     ),
                   ),
                 ],
+                const SizedBox(height: 16),
+                _buildHomeAdPlacement(),
               ],
             ),
           ),
