@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../services/app_localizations.dart';
 import '../services/storage_service.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -14,7 +15,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   String _language = 'fa';
   bool _lightTheme = false;
 
-  bool get _fa => _language == 'fa';
+  bool get _fa => _language == 'fa' || _language == 'fa-AF';
+  bool get _rtl => NovaLocalizations.isRtl(_language);
+  String _t(String key) => NovaLocalizations.text(_language, key);
 
   @override
   void initState() {
@@ -66,7 +69,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           style: TextStyle(color: _lightTheme ? const Color(0xFF71839B) : const Color(0xFF777580), fontSize: 10),
         ),
         trailing: Text(
-          _fa ? 'به‌زودی' : 'Soon',
+          _t('soon'),
           style: TextStyle(color: _lightTheme ? const Color(0xFF8192A8) : const Color(0xFF66646F), fontSize: 9),
         ),
         dense: true,
@@ -85,7 +88,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) => Directionality(
-        textDirection: _fa ? TextDirection.rtl : TextDirection.ltr,
+        textDirection: _rtl ? TextDirection.rtl : TextDirection.ltr,
         child: Scaffold(
           backgroundColor: _lightTheme ? const Color(0xFFF2F6FC) : const Color(0xFF100F15),
           body: SafeArea(
@@ -95,14 +98,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 Row(
                   children: [
                     IconButton(
-                      tooltip: _fa ? 'بستن' : 'Close',
+                      tooltip: _t('close'),
                       onPressed: () => Navigator.of(context).pop(),
                       icon: const Icon(Icons.close_rounded,
                           color: Color(0xFFB8B6C1)),
                     ),
                     const Spacer(),
                     Text(
-                      _fa ? 'تنظیمات' : 'Settings',
+                      _t('settings'),
                       style: const TextStyle(
                         color: Color(0xFFF0EFF4),
                         fontSize: 18,
@@ -114,28 +117,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         color: _lightTheme ? const Color(0xFF49688F) : const Color(0xFFE0DFE6), size: 20),
                   ],
                 ),
-                _sectionTitle(_fa ? 'حساب کاربری' : 'Account'),
+                _sectionTitle(_t('account')),
                 _settingsCard([
                   _comingSoonRow(
                     icon: Icons.person_add_alt_1_rounded,
-                    title: _fa ? 'عضو شدن' : 'Join',
+                    title: _t('join'),
                     subtitle: _fa
                         ? 'ساخت و مدیریت حساب کاربری به‌زودی'
                         : 'Account creation and management coming soon',
                   ),
                 ]),
 
-                _sectionTitle(_fa ? 'شبکه' : 'Network'),
+                _sectionTitle(_t('network')),
                 _settingsCard([
                   _comingSoonRow(
                     icon: Icons.call_split_rounded,
-                    title: _fa ? 'تونل برنامه‌های گوشی' : 'Per-app VPN',
+                    title: _t('split'),
                     subtitle: _fa
                         ? 'انتخاب برنامه‌هایی که از VPN استفاده می‌کنند'
                         : 'Choose which phone apps use the VPN',
                   ),
                 ]),
-                _sectionTitle(_fa ? 'نمایش' : 'Appearance'),
+                _sectionTitle(_t('appearance')),
                 _settingsCard([
                   SwitchListTile(
                     secondary: Icon(
@@ -144,7 +147,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       size: 20,
                     ),
                     title: Text(
-                      _fa ? 'حالت روشن' : 'Light theme',
+                      _t('light'),
                       style: TextStyle(
                         color: _lightTheme ? const Color(0xFF263B59) : const Color(0xFFE0DFE7),
                         fontSize: 13,
@@ -164,13 +167,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     dense: true,
                   ),
                 ]),
-                _sectionTitle(_fa ? 'برنامه' : 'Application'),
+                _sectionTitle(_t('application')),
                 _settingsCard([
                   ListTile(
                     leading: const Icon(Icons.language_rounded,
                         color: Color(0xFF7EA6FF), size: 20),
                     title: Text(
-                      _fa ? 'زبان' : 'Language',
+                      _t('language'),
                       style: TextStyle(
                           color: _lightTheme ? const Color(0xFF263B59) : const Color(0xFFE0DFE7),
                           fontSize: 13,
@@ -228,7 +231,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   Divider(height: 1, color: _lightTheme ? const Color(0xFFD8E3F0) : const Color(0xFF2B2933)),
                   _comingSoonRow(
                     icon: Icons.mail_outline_rounded,
-                    title: _fa ? 'تماس با ما' : 'Contact us',
+                    title: _t('contact'),
                     subtitle: _fa
                         ? 'راه ارتباطی رسمی هنوز ثبت نشده است'
                         : 'An official contact channel has not been configured',
@@ -236,7 +239,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   Divider(height: 1, color: _lightTheme ? const Color(0xFFD8E3F0) : const Color(0xFF2B2933)),
                   _comingSoonRow(
                     icon: Icons.help_outline_rounded,
-                    title: _fa ? 'سؤالات متداول' : 'Frequently asked questions',
+                    title: _t('faq'),
                     subtitle: _fa
                         ? 'راهنمای برنامه در حال آماده‌سازی است'
                         : 'The app guide is being prepared',
@@ -244,7 +247,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   Divider(height: 1, color: _lightTheme ? const Color(0xFFD8E3F0) : const Color(0xFF2B2933)),
                   _comingSoonRow(
                     icon: Icons.privacy_tip_outlined,
-                    title: _fa ? 'سیاست حفظ حریم خصوصی' : 'Privacy policy',
+                    title: _t('privacy'),
                     subtitle: _fa
                         ? 'پیش از انتشار عمومی باید تکمیل شود'
                         : 'Must be completed before public release',
@@ -252,7 +255,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   Divider(height: 1, color: _lightTheme ? const Color(0xFFD8E3F0) : const Color(0xFF2B2933)),
                   _comingSoonRow(
                     icon: Icons.description_outlined,
-                    title: _fa ? 'شرایط استفاده از خدمات' : 'Terms of service',
+                    title: _t('terms'),
                     subtitle: _fa
                         ? 'پیش از انتشار عمومی باید تکمیل شود'
                         : 'Must be completed before public release',
@@ -263,7 +266,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     leading: const Icon(Icons.info_outline_rounded,
                         color: Color(0xFF777580), size: 20),
                     title: Text(
-                      _fa ? 'نسخه برنامه' : 'App version',
+                      _t('version'),
                       style: const TextStyle(
                           color: Color(0xFFB4B2BD), fontSize: 13),
                     ),
