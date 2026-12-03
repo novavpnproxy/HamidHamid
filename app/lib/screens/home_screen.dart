@@ -5,6 +5,7 @@ import 'package:flutter_v2ray_client/flutter_v2ray.dart';
 import '../models/vpn_server.dart';
 import '../services/api_service.dart';
 import '../services/connection_failover.dart';
+import '../services/app_localizations.dart';
 import '../services/storage_service.dart';
 import '../services/vpn_service.dart';
 import 'server_list_screen.dart';
@@ -46,7 +47,9 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
   int _currentAttempt = 0;
   int _attemptCount = 0;
 
-  bool get _fa => _language == 'fa';
+  bool get _fa => _language == 'fa' || _language == 'fa-AF';
+  bool get _rtl => NovaLocalizations.isRtl(_language);
+  String _t(String key) => NovaLocalizations.text(_language, key);
   bool get _connected => _connection == _ConnectionUi.connected;
 
   @override
@@ -425,9 +428,9 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
   }
 
   String get _stateLabel => switch (_connection) {
-        _ConnectionUi.disconnected => _fa ? 'قطع' : 'Disconnected',
-        _ConnectionUi.connecting => _fa ? 'در حال اتصال' : 'Connecting',
-        _ConnectionUi.connected => _fa ? 'متصل' : 'Connected',
+        _ConnectionUi.disconnected => _t('disconnected'),
+        _ConnectionUi.connecting => _t('connecting'),
+        _ConnectionUi.connected => _t('connected'),
         _ConnectionUi.disconnecting => _fa ? 'در حال قطع' : 'Disconnecting',
         _ConnectionUi.error => _fa ? 'خطا' : 'Error',
       };
@@ -617,7 +620,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
   Widget build(BuildContext context) {
     if (_connection == _ConnectionUi.connecting) {
       return Directionality(
-        textDirection: _fa ? TextDirection.rtl : TextDirection.ltr,
+        textDirection: _rtl ? TextDirection.rtl : TextDirection.ltr,
         child: _buildConnectingPage(),
       );
     }
@@ -639,7 +642,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                 Row(
                   children: [
                     IconButton(
-                      tooltip: _fa ? 'تنظیمات' : 'Settings',
+                      tooltip: _t('settings'),
                       onPressed: () async {
                         await Navigator.of(context).push(
                           MaterialPageRoute(
@@ -832,7 +835,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                         children: [
                           Expanded(
                             child: Text(
-                              _fa ? 'انتخاب سرور' : 'Select server',
+                              _t('selectServer'),
                               style: const TextStyle(
                                   color: Color(0xFFAAA8B3), fontSize: 10),
                             ),
