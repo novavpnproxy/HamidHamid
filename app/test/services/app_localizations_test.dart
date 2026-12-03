@@ -32,7 +32,7 @@ void main() {
 
   test('exposes all 37 language choices', () {
     expect(NovaLocalizations.supportedLanguageCodes, hasLength(37));
-    expect(NovaLocalizations.supportedLanguageCodes.toSet(), hasLength(36));
+    expect(NovaLocalizations.supportedLanguageCodes.toSet(), hasLength(37));
   });
 
   test('has a non-empty translation for every supported language and key', () {
