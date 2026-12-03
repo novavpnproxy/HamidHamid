@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/vpn_server.dart';
 import '../services/api_service.dart';
+import '../services/app_localizations.dart';
 
 /// Country -> city/location picker. Raw VPN profiles are never exposed.
 class ServerListScreen extends StatefulWidget {
@@ -16,7 +17,9 @@ class _ServerListScreenState extends State<ServerListScreen> {
   final ApiService _api = ApiService();
   late Future<List<VpnServer>> _servers;
   final Set<String> _expandedCountries = <String>{};
-  bool get _fa => widget.language == 'fa';
+  bool get _fa => widget.language == 'fa' || widget.language == 'fa-AF';
+  bool get _rtl => NovaLocalizations.isRtl(widget.language);
+  String _t(String key) => NovaLocalizations.text(widget.language, key);
 
   @override
   void initState() {
@@ -59,9 +62,9 @@ class _ServerListScreenState extends State<ServerListScreen> {
 
   @override
   Widget build(BuildContext context) => Directionality(
-        textDirection: _fa ? TextDirection.rtl : TextDirection.ltr,
+        textDirection: _rtl ? TextDirection.rtl : TextDirection.ltr,
         child: Scaffold(
-          appBar: AppBar(title: Text(_fa ? 'انتخاب کشور و موقعیت' : 'Select Location')),
+          appBar: AppBar(title: Text(_t('locations'))),
           body: FutureBuilder<List<VpnServer>>(
             future: _servers,
             builder: (context, snapshot) {
