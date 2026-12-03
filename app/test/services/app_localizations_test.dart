@@ -30,8 +30,8 @@ void main() {
     'recent',
   ];
 
-  test('exposes all 36 language choices', () {
-    expect(NovaLocalizations.supportedLanguageCodes, hasLength(36));
+  test('exposes all 37 language choices', () {
+    expect(NovaLocalizations.supportedLanguageCodes, hasLength(37));
     expect(NovaLocalizations.supportedLanguageCodes.toSet(), hasLength(36));
   });
 
