@@ -231,7 +231,7 @@ jobs:
             echo "::error::API_BASE_URL must use HTTPS."
             exit 1
           fi
-          flutter build apk --release --dart-define=API_BASE_URL="$API_BASE_URL"
+          flutter build apk --release --build-number="$GITHUB_RUN_NUMBER" --dart-define=API_BASE_URL="$API_BASE_URL"
       - name: Verify APK signing certificate
         shell: bash
         run: |
