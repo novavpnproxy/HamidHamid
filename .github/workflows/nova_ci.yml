@@ -244,7 +244,7 @@ jobs:
             exit 1
           fi
           "$APKSIGNER" verify --verbose --print-certs "$APK"
-          ACTUAL="$( "$APKSIGNER" verify --print-certs "$APK" 2>&1 | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print toupper($2); exit}' | tr -d ':')"
+          ACTUAL="$( "$APKSIGNER" verify --print-certs "$APK" 2>&1 | awk -F': ' '/certificate SHA-256 digest:/ {print toupper($NF); exit}' | tr -d ':')"
           EXPECTED="C7D18B49D9DC8F8FFD0B3965694860B1CCA40D0D669F429068958A1B5351E4FD"
           if [[ "$ACTUAL" != "$EXPECTED" ]]; then
             echo "::error::APK certificate fingerprint does not match the NOVA release keystore."
