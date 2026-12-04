@@ -180,6 +180,25 @@ jobs:
           else:
               raise SystemExit("Android app Gradle file was not generated.")
           PY
+      - name: Verify NOVA keystore alias and certificate before build
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          set +x
+          set -euo pipefail
+          STORE="android/app/nova-release.jks"
+          echo "Reading keystore identity (no passwords or private key data will be printed):"
+          if ! keytool -list -v -keystore "$STORE" -storepass "$ANDROID_KEYSTORE_PASSWORD" 2>/dev/null | awk '/^Alias name:|^Entry type:|^SHA256:/{print}'; then
+            echo "::error::Could not read the decoded keystore. Check the keystore file and password secrets."
+            exit 1
+          fi
+          if ! keytool -list -keystore "$STORE" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null 2>&1; then
+            echo "::error::ANDROID_KEY_ALIAS does not exist in the decoded keystore. Compare the alias names printed above with the ANDROID_KEY_ALIAS secret."
+            exit 1
+          fi
+          echo "Configured alias exists in the decoded keystore."
       - name: Resolve dependencies
         run: flutter pub get
       - name: Format Dart sources
