@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 import '../services/app_localizations.dart';
 import '../services/storage_service.dart';
@@ -14,6 +15,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   final _storage = StorageService();
   String _language = 'fa';
   bool _lightTheme = false;
+  String _appVersion = '—';
 
   bool get _fa => _language == 'fa' || _language == 'fa-AF';
   bool get _rtl => NovaLocalizations.isRtl(_language);
@@ -22,6 +24,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   void initState() {
     super.initState();
+    PackageInfo.fromPlatform().then((info) {
+      if (mounted) setState(() => _appVersion = '${info.version}+${info.buildNumber}');
+    });
     _storage.readLanguage().then((value) {
       if (mounted) setState(() => _language = value);
     });
@@ -117,17 +122,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         color: _lightTheme ? const Color(0xFF49688F) : const Color(0xFFE0DFE6), size: 20),
                   ],
                 ),
-                _sectionTitle(_t('account')),
-                _settingsCard([
-                  _comingSoonRow(
-                    icon: Icons.person_add_alt_1_rounded,
-                    title: _t('join'),
-                    subtitle: _fa
-                        ? 'ساخت و مدیریت حساب کاربری به‌زودی'
-                        : 'Account creation and management coming soon',
-                  ),
-                ]),
-
                 _sectionTitle(_t('network')),
                 _settingsCard([
                   _comingSoonRow(
@@ -253,14 +247,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         : 'Must be completed before public release',
                   ),
                   Divider(height: 1, color: _lightTheme ? const Color(0xFFD8E3F0) : const Color(0xFF2B2933)),
-                  _comingSoonRow(
-                    icon: Icons.description_outlined,
-                    title: _t('terms'),
-                    subtitle: _fa
-                        ? 'پیش از انتشار عمومی باید تکمیل شود'
-                        : 'Must be completed before public release',
-                  ),
-                  Divider(height: 1, color: _lightTheme ? const Color(0xFFD8E3F0) : const Color(0xFF2B2933)),
                   ListTile(
                     enabled: false,
                     leading: const Icon(Icons.info_outline_rounded,
@@ -270,8 +256,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       style: const TextStyle(
                           color: Color(0xFFB4B2BD), fontSize: 13),
                     ),
-                    trailing: const Text('0.1.0',
-                        style: TextStyle(
+                    trailing: Text(_appVersion,
+                        style: const TextStyle(
                             color: Color(0xFF777580), fontSize: 11)),
                     dense: true,
                   ),
