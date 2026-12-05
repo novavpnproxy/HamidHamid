@@ -6,6 +6,8 @@ class StorageService {
   static const _lightThemeKey = 'nova.light_theme';
   static const _favoriteServersKey = 'nova.favorite_servers';
   static const _recentServersKey = 'nova.recent_servers';
+  static const _perAppVpnModeKey = 'nova.per_app_vpn_mode';
+  static const _perAppVpnPackagesKey = 'nova.per_app_vpn_packages';
 
   Future<String?> readServerId() async =>
       (await SharedPreferences.getInstance()).getString(_serverKey);
@@ -32,6 +34,35 @@ class StorageService {
   Future<List<String>> readRecentServerIds() async =>
       (await SharedPreferences.getInstance())
           .getStringList(_recentServersKey) ?? <String>[];
+
+  Future<String> readPerAppVpnMode() async =>
+      (await SharedPreferences.getInstance()).getString(_perAppVpnModeKey) ??
+          'all';
+
+  Future<void> writePerAppVpnMode(String mode) async {
+    if (!const {'all', 'include', 'exclude'}.contains(mode)) {
+      throw ArgumentError.value(mode, 'mode', 'Unsupported per-app VPN mode');
+    }
+    await (await SharedPreferences.getInstance())
+        .setString(_perAppVpnModeKey, mode);
+  }
+
+  Future<List<String>> readPerAppVpnPackages() async {
+    final packages = (await SharedPreferences.getInstance())
+            .getStringList(_perAppVpnPackagesKey) ??
+        <String>[];
+    return packages.toSet().toList(growable: false);
+  }
+
+  Future<void> writePerAppVpnPackages(List<String> packages) async {
+    final clean = packages
+        .map((packageName) => packageName.trim())
+        .where((packageName) => packageName.isNotEmpty)
+        .toSet()
+        .toList(growable: false);
+    await (await SharedPreferences.getInstance())
+        .setStringList(_perAppVpnPackagesKey, clean);
+  }
 
   Future<bool> toggleFavoriteServer(String serverId) async {
     final preferences = await SharedPreferences.getInstance();
