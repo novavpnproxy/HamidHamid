@@ -1,4 +1,5 @@
 name: NOVA VPN signed Android release
+# A release is publishable only after certificate and version checks pass.
 
 on:
   push:
