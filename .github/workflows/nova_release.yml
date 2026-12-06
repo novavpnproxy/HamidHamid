@@ -1,0 +1,178 @@
+name: NOVA VPN signed Android release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "app/**"
+      - ".github/workflows/nova_release.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nova-release-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  release:
+    name: Build and verify signed Android APK
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    env:
+      API_BASE_URL: ${{ vars.API_BASE_URL || 'https://nova-vpn-db.onrender.com' }}
+      EXPECTED_SHA1: 6ec31845b58003324b84d2dce2b2818d021a4b9c
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate Android platform files when absent
+        shell: bash
+        run: |
+          if [ ! -d android ]; then
+            flutter create --platforms=android --org=com.novavpn --project-name=app --no-pub .
+          fi
+
+      - name: Set Android minimum SDK for WireGuard
+        shell: bash
+        run: |
+          if [ -f android/app/build.gradle.kts ]; then
+            sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 24/' android/app/build.gradle.kts
+          elif [ -f android/app/build.gradle ]; then
+            sed -i 's/minSdkVersion flutter.minSdkVersion/minSdkVersion 24/' android/app/build.gradle
+          else
+            echo "::error::Android app Gradle file was not generated."
+            exit 1
+          fi
+
+      - name: Configure NOVA release signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::Required signing secret $name is missing."
+              exit 1
+            fi
+          done
+
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/nova-release.jks
+          test -s android/app/nova-release.jks
+
+          cat > android/key.properties <<EOF
+          storePassword=$ANDROID_KEYSTORE_PASSWORD
+          keyPassword=$ANDROID_KEY_PASSWORD
+          keyAlias=$ANDROID_KEY_ALIAS
+          storeFile=nova-release.jks
+          EOF
+
+          python3 - <<'PY'
+          from pathlib import Path
+
+          path = Path("android/app/build.gradle.kts")
+          source = path.read_text()
+          if 'signingConfig = signingConfigs.getByName("debug")' not in source:
+              raise SystemExit("Generated Gradle release block differs from the expected template; refusing to build with an unknown signing setup.")
+
+          imports = """import java.util.Properties
+          import java.io.FileInputStream
+
+          val keystoreProperties = Properties()
+          val keystorePropertiesFile = rootProject.file("key.properties")
+          if (keystorePropertiesFile.exists()) {
+              FileInputStream(keystorePropertiesFile).use { keystoreProperties.load(it) }
+          }
+
+          """
+          if "val keystoreProperties = Properties()" not in source:
+              source = imports + source
+
+          signing = """android {
+              signingConfigs {
+                  create("release") {
+                      keyAlias = keystoreProperties["keyAlias"] as String
+                      keyPassword = keystoreProperties["keyPassword"] as String
+                      storeFile = file(keystoreProperties["storeFile"] as String)
+                      storePassword = keystoreProperties["storePassword"] as String
+                  }
+              }
+          """
+          if "signingConfigs {" not in source:
+              if "android {\n" not in source:
+                  raise SystemExit("Android Gradle block not found.")
+              source = source.replace("android {\n", signing, 1)
+
+          source = source.replace(
+              'signingConfig = signingConfigs.getByName("debug")',
+              'signingConfig = signingConfigs.getByName("release")',
+              1,
+          )
+          path.write_text(source)
+          PY
+
+      - name: Resolve dependencies and run checks
+        run: |
+          flutter pub get
+          dart format lib test
+          flutter analyze --no-fatal-infos
+          if [ -d test ] && find test -type f -name '*_test.dart' -print -quit | grep -q .; then
+            flutter test
+          fi
+
+      - name: Build signed release APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$API_BASE_URL" != https://* ]]; then
+            echo "::error::API_BASE_URL must use HTTPS."
+            exit 1
+          fi
+          flutter build apk --release --dart-define=API_BASE_URL="$API_BASE_URL"
+
+      - name: Verify APK certificate and version
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="build/app/outputs/flutter-apk/app-release.apk"
+          test -s "$APK"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          if [ -z "$APKSIGNER" ]; then
+            echo "::error::apksigner was not found."
+            exit 1
+          fi
+          "$APKSIGNER" verify --print-certs "$APK" | tee /tmp/nova-signature.txt
+          grep -Fqi "$EXPECTED_SHA1" /tmp/nova-signature.txt
+          echo "Verified NOVA release certificate SHA-1: $EXPECTED_SHA1"
+
+          AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
+          "$AAPT" dump badging "$APK" | tee /tmp/nova-badging.txt
+          grep -F "versionCode='125'" /tmp/nova-badging.txt
+          grep -F "package: name='com.novavpn.app'" /tmp/nova-badging.txt
+
+      - name: Upload signed release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: nova-vpn-release-v0.1.2-build125
+          path: app/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 14
