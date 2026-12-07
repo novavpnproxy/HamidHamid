@@ -1,0 +1,38 @@
+
+name: NOVA Copilot Code Review
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  copilot-requests: write
+  pull-requests: write
+
+jobs:
+  copilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v7
+
+      - name: Run Copilot CLI
+        uses: austenstone/copilot-cli@v4
+        with:
+          prompt: |
+            Review the NOVA VPN Android project.
+
+            Check:
+            1. Flutter and Dart code quality.
+            2. Android VPN connection stability.
+            3. Security vulnerabilities.
+            4. Build and signing configuration.
+            5. Runtime bugs and performance issues.
+
+            Do not modify files.
+            Do not change signing secrets.
+            Report findings with file paths and explanations.
+          fail-on-error: true
+          autopilot: false
