@@ -1,0 +1,47 @@
+#!/usr/bin/env sh
+# NovaVPN: validate every outgoing commit before it is pushed.
+set -eu
+
+zero=0000000000000000000000000000000000000000
+failed=0
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [ -n "${local_sha:-}" ] || continue
+  [ "$local_sha" = "$zero" ] && continue
+
+  if [ "$remote_sha" = "$zero" ]; then
+    commits=$(git rev-list "$local_sha" --not --remotes 2>/dev/null || git rev-list -n 1 "$local_sha")
+  else
+    commits=$(git rev-list "$remote_sha..$local_sha")
+  fi
+
+  for commit in $commits; do
+    if ! git show --format= --check "$commit"; then
+      echo "NOVA hook: whitespace errors found in outgoing commit $commit." >&2
+      failed=1
+    fi
+
+    while IFS= read -r path; do
+      case "$path" in
+        *.jks|*.keystore|*.p12|*.pfx|*.pem|*.key|key.properties|.env|.env.*|*service-account*.json|*service_account*.json)
+          case "$path" in
+            .env.example|.env.sample|.env.template) ;;
+            *)
+              echo "NOVA hook: outgoing commit contains sensitive file: $path" >&2
+              failed=1
+              ;;
+          esac
+          ;;
+      esac
+    done <<EOF
+$(git diff-tree --no-commit-id --name-only -r "$commit")
+EOF
+  done
+done
+
+if [ "$failed" -ne 0 ]; then
+  echo "NOVA hook: push blocked. Remove sensitive files and fix whitespace errors." >&2
+  exit 1
+fi
+
+echo "NOVA hook: outgoing commits passed safety checks."
