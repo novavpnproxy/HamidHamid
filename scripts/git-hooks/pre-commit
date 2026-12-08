@@ -1,0 +1,45 @@
+#!/usr/bin/env sh
+# NovaVPN: reject whitespace errors, credentials, and signing material before commit.
+set -eu
+
+ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || {
+  echo "NOVA hook: not inside a Git working tree." >&2
+  exit 1
+}
+cd "$ROOT"
+
+if ! git diff --cached --check; then
+  echo "NOVA hook: fix the staged whitespace errors before committing." >&2
+  exit 1
+fi
+
+bad=0
+while IFS= read -r path; do
+  case "$path" in
+    *.jks|*.keystore|*.p12|*.pfx|*.pem|*.key|    key.properties|.env|.env.*|    *service-account*.json|*service_account*.json)
+      case "$path" in
+        .env.example|.env.sample|.env.template) ;;
+        *)
+          echo "NOVA hook: blocked sensitive file: $path" >&2
+          bad=1
+          ;;
+      esac
+      ;;
+  esac
+done <<EOF
+$(git diff --cached --name-only)
+EOF
+
+if [ "$bad" -ne 0 ]; then
+  echo "NOVA hook: remove signing files or local secrets from the commit." >&2
+  exit 1
+fi
+
+# Inspect added staged lines only; avoid scanning unchanged repository content.
+if git diff --cached --no-ext-diff --unified=0 | grep -E   '^[+][^+].*(-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk_live_[A-Za-z0-9]{16,}|xox[baprs]-[A-Za-z0-9-]{10,})'   >/dev/null 2>&1; then
+  echo "NOVA hook: possible credential/private key detected in staged changes." >&2
+  echo "Move it to GitHub Secrets or a local untracked file; do not commit it." >&2
+  exit 1
+fi
+
+echo "NOVA hook: staged changes passed safety checks."
