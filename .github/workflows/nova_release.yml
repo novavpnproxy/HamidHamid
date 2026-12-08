@@ -1,9 +1,9 @@
 name: NOVA VPN signed Android release
-# A release is publishable only after certificate and version checks pass.
+# Release artifacts must use the existing NOVA signing key and pass identity/version checks.
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/full-language-support]
     paths:
       - "app/**"
       - ".github/workflows/nova_release.yml"
@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   release:
-    name: Build and verify signed Android APK
+    name: Build and verify signed Android release
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -26,6 +26,8 @@ jobs:
     env:
       API_BASE_URL: ${{ vars.API_BASE_URL || 'https://nova-vpn-db.onrender.com' }}
       EXPECTED_SHA1: 6ec31845b58003324b84d2dce2b2818d021a4b9c
+      EXPECTED_VERSION_NAME: 0.1.1
+      EXPECTED_VERSION_CODE: 129
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -61,7 +63,7 @@ jobs:
             exit 1
           fi
 
-      - name: Configure NOVA release signing
+      - name: Configure release signing with the existing NOVA keystore
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -72,42 +74,34 @@ jobs:
           set -euo pipefail
           for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
             if [ -z "${!name:-}" ]; then
-              echo "::error::Required signing secret $name is missing."
+              echo "::error::Required signing secret $name is missing. Do not use a debug key for upgrades."
               exit 1
             fi
           done
-
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/nova-release.jks
           test -s android/app/nova-release.jks
-
           cat > android/key.properties <<EOF
           storePassword=$ANDROID_KEYSTORE_PASSWORD
           keyPassword=$ANDROID_KEY_PASSWORD
           keyAlias=$ANDROID_KEY_ALIAS
           storeFile=nova-release.jks
           EOF
-
           python3 - <<'PY'
           from pathlib import Path
-
           path = Path("android/app/build.gradle.kts")
           source = path.read_text()
           if 'signingConfig = signingConfigs.getByName("debug")' not in source:
-              raise SystemExit("Generated Gradle release block differs from the expected template; refusing to build with an unknown signing setup.")
-
+              raise SystemExit("Unexpected generated Gradle template; refusing to risk a debug-signed release.")
           imports = """import java.util.Properties
           import java.io.FileInputStream
-
           val keystoreProperties = Properties()
           val keystorePropertiesFile = rootProject.file("key.properties")
           if (keystorePropertiesFile.exists()) {
               FileInputStream(keystorePropertiesFile).use { keystoreProperties.load(it) }
           }
-
           """
           if "val keystoreProperties = Properties()" not in source:
               source = imports + source
-
           signing = """android {
               signingConfigs {
                   create("release") {
@@ -122,12 +116,9 @@ jobs:
               if "android {\n" not in source:
                   raise SystemExit("Android Gradle block not found.")
               source = source.replace("android {\n", signing, 1)
-
           source = source.replace(
               'signingConfig = signingConfigs.getByName("debug")',
-              'signingConfig = signingConfigs.getByName("release")',
-              1,
-          )
+              'signingConfig = signingConfigs.getByName("release")', 1)
           path.write_text(source)
           PY
 
@@ -144,37 +135,40 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [[ "$API_BASE_URL" != https://* ]]; then
-            echo "::error::API_BASE_URL must use HTTPS."
-            exit 1
-          fi
+          [[ "$API_BASE_URL" == https://* ]] || { echo "::error::API_BASE_URL must use HTTPS."; exit 1; }
           flutter build apk --release --dart-define=API_BASE_URL="$API_BASE_URL"
 
-      - name: Verify APK certificate and version
+      - name: Verify package, version, and NOVA signing certificate
         shell: bash
         run: |
           set -euo pipefail
           APK="build/app/outputs/flutter-apk/app-release.apk"
           test -s "$APK"
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
-          if [ -z "$APKSIGNER" ]; then
-            echo "::error::apksigner was not found."
-            exit 1
-          fi
+          AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
+          test -n "$APKSIGNER" && test -n "$AAPT"
           "$APKSIGNER" verify --print-certs "$APK" | tee /tmp/nova-signature.txt
           grep -Fqi "$EXPECTED_SHA1" /tmp/nova-signature.txt
-          echo "Verified NOVA release certificate SHA-1: $EXPECTED_SHA1"
-
-          AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
           "$AAPT" dump badging "$APK" | tee /tmp/nova-badging.txt
-          grep -F "versionCode='129'" /tmp/nova-badging.txt
-          grep -F "versionName='0.1.2'" /tmp/nova-badging.txt
           grep -F "package: name='com.novavpn.app'" /tmp/nova-badging.txt
+          grep -F "versionCode='$EXPECTED_VERSION_CODE'" /tmp/nova-badging.txt
+          grep -F "versionName='$EXPECTED_VERSION_NAME'" /tmp/nova-badging.txt
 
-      - name: Upload signed release APK
+      - name: Package installable update ZIP matching the previous release naming
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="build/app/outputs/flutter-apk/app-release.apk"
+          ZIP_NAME="nova-recovered-0.1.1-129.1-signed.zip"
+          mkdir -p build/release
+          zip -j "build/release/$ZIP_NAME" "$APK"
+          test -s "build/release/$ZIP_NAME"
+          echo "Created signed update archive: $ZIP_NAME"
+
+      - name: Upload signed update archive
         uses: actions/upload-artifact@v4
         with:
-          name: nova-vpn-release-v0.1.2-build129
-          path: app/build/app/outputs/flutter-apk/app-release.apk
+          name: nova-recovered-0.1.1-129.1-signed
+          path: app/build/release/nova-recovered-0.1.1-129.1-signed.zip
           if-no-files-found: error
           retention-days: 14
