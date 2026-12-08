@@ -167,13 +167,14 @@ jobs:
 
           AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
           "$AAPT" dump badging "$APK" | tee /tmp/nova-badging.txt
-          grep -F "versionCode='125'" /tmp/nova-badging.txt
+          grep -F "versionCode='129'" /tmp/nova-badging.txt
+          grep -F "versionName='0.1.2'" /tmp/nova-badging.txt
           grep -F "package: name='com.novavpn.app'" /tmp/nova-badging.txt
 
       - name: Upload signed release APK
         uses: actions/upload-artifact@v4
         with:
-          name: nova-vpn-release-v0.1.2-build125
+          name: nova-vpn-release-v0.1.2-build129
           path: app/build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
           retention-days: 14
