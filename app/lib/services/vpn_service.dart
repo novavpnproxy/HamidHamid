@@ -299,12 +299,15 @@ class VpnService {
 
         String candidate = response.body.trim();
         if (probe.cloudflareTrace) {
-          final ipLine = response.body
-              .split(RegExp(r'\\r?\\n'))
-              .where((line) => line.startsWith('ip='))
-              .firstOrNull;
-          if (ipLine == null) continue;
-          candidate = ipLine.substring(3).trim();
+          var foundIp = false;
+          for (final line in response.body.split(RegExp(r'\\r?\\n'))) {
+            if (line.startsWith('ip=')) {
+              candidate = line.substring(3).trim();
+              foundIp = true;
+              break;
+            }
+          }
+          if (!foundIp) continue;
         }
 
         if (InternetAddress.tryParse(candidate) != null) return;
