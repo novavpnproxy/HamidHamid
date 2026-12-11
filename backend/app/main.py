@@ -257,7 +257,7 @@ class AdSettingsInput(BaseModel):
     @classmethod
     def secure_smartlink_url(cls, value: str) -> str:
         value = value.strip()
-        if not re.fullmatch(r"https://[A-Za-z0-9.-]+(?::443)?(?:/[^\\s]*)?", value):
+        if not re.fullmatch(r"https://[A-Za-z0-9.-]+(?::443)?(?:/[^\s]*)?", value):
             raise ValueError("Smartlink must be a valid HTTPS URL")
         return value
 
