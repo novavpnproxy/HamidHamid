@@ -48,7 +48,6 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
   int _attemptCount = 0;
   bool _adEnabled = false;
   String? _adTargetUrl;
-  String _adPlacementName = 'NOVA VPN';
 
   bool get _fa => _language == 'fa';
   bool get _connected => _connection == _ConnectionUi.connected;
@@ -83,10 +82,6 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
             uri.scheme == 'https' &&
             uri.hasAuthority;
         _adTargetUrl = _adEnabled ? uri.toString() : null;
-        _adPlacementName =
-            (settings['placement_name'] as String?)?.trim().isNotEmpty == true
-                ? (settings['placement_name'] as String).trim()
-                : 'NOVA VPN';
       });
     } catch (_) {
       if (mounted) setState(() => _adEnabled = false);
@@ -890,7 +885,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                                           ),
                                           const SizedBox(height: 5),
                                           Text(
-                                            _adPlacementName,
+                                            _fa ? 'پیشنهاد ویژه' : 'Featured offer',
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
                                             style: const TextStyle(
