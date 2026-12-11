@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_v2ray_client/flutter_v2ray.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../models/vpn_server.dart';
 import '../services/api_service.dart';
@@ -45,6 +46,9 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
   bool _selectedFavorite = false;
   int _currentAttempt = 0;
   int _attemptCount = 0;
+  bool _adEnabled = false;
+  String? _adTargetUrl;
+  String _adPlacementName = 'NOVA VPN';
 
   bool get _fa => _language == 'fa';
   bool get _connected => _connection == _ConnectionUi.connected;
@@ -62,8 +66,39 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
     _storage.readLightTheme().then((enabled) {
       if (mounted) setState(() => _lightTheme = enabled);
     });
+    _loadAdSettings();
     _statusSubscription = _vpn.statusChanges.listen(_onEngineStatus);
     _onEngineStatus(_vpn.currentStatus);
+  }
+
+  Future<void> _loadAdSettings() async {
+    try {
+      final settings = await _api.fetchAdSettings();
+      final url = settings['target_url'] as String?;
+      final uri = url == null ? null : Uri.tryParse(url);
+      if (!mounted) return;
+      setState(() {
+        _adEnabled = settings['enabled'] == true &&
+            uri != null &&
+            uri.scheme == 'https' &&
+            uri.hasAuthority;
+        _adTargetUrl = _adEnabled ? uri.toString() : null;
+        _adPlacementName =
+            (settings['placement_name'] as String?)?.trim().isNotEmpty == true
+                ? (settings['placement_name'] as String).trim()
+                : 'NOVA VPN';
+      });
+    } catch (_) {
+      if (mounted) setState(() => _adEnabled = false);
+    }
+  }
+
+  Future<void> _openSmartlink() async {
+    final url = _adTargetUrl;
+    if (!_adEnabled || url == null) return;
+    final uri = Uri.tryParse(url);
+    if (uri == null || uri.scheme != 'https') return;
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
   void _onEngineStatus(V2RayStatus status) {
@@ -795,17 +830,107 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                 Expanded(
                   child: Container(
                     width: double.infinity,
-                    constraints: const BoxConstraints(minHeight: 92),
+                    constraints: const BoxConstraints(minHeight: 112),
                     decoration: BoxDecoration(
-                      color: _lightTheme ? const Color(0xFFFFFFFF) : const Color(0xFF14131A),
+                      color: _lightTheme
+                          ? const Color(0xFFFFFFFF)
+                          : const Color(0xFF141D30),
                       borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: _lightTheme ? const Color(0xFFD5E0EF) : const Color(0xFF24232C)),
+                      border: Border.all(
+                        color: _lightTheme
+                            ? const Color(0xFFD5E0EF)
+                            : const Color(0xFF30476B),
+                      ),
+                      gradient: const LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [Color(0xFF142A49), Color(0xFF101722)],
+                      ),
                     ),
-                    child: Center(
-                      child: Text(
-                        _fa ? 'جایگاه تبلیغات NOVA' : 'NOVA ad placement',
-                        style: const TextStyle(
-                            color: Color(0xFF45444E), fontSize: 11),
+                    child: Material(
+                      color: Colors.transparent,
+                      borderRadius: BorderRadius.circular(18),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(18),
+                        onTap: _adEnabled ? _openSmartlink : null,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 18, vertical: 12),
+                          child: _adEnabled
+                              ? Row(
+                                  children: [
+                                    Container(
+                                      width: 42,
+                                      height: 42,
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFF244B7B),
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                      child: const Icon(
+                                        Icons.campaign_rounded,
+                                        color: Color(0xFF9CC4FF),
+                                        size: 25,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 13),
+                                    Expanded(
+                                      child: Column(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            _fa ? 'پیشنهاد ویژه' : 'Sponsored',
+                                            style: const TextStyle(
+                                              color: Color(0xFF8FB8FF),
+                                              fontSize: 10,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 5),
+                                          Text(
+                                            _adPlacementName,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 15,
+                                              fontWeight: FontWeight.w800,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 4),
+                                          Text(
+                                            _fa
+                                                ? 'برای مشاهده پیشنهاد، لمس کنید'
+                                                : 'Tap to view offer',
+                                            style: const TextStyle(
+                                              color: Color(0xFFB7C3D5),
+                                              fontSize: 10,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    const Icon(
+                                      Icons.open_in_new_rounded,
+                                      color: Color(0xFF8FB8FF),
+                                      size: 19,
+                                    ),
+                                  ],
+                                )
+                              : Center(
+                                  child: Text(
+                                    _fa
+                                        ? 'تبلیغات در حال حاضر غیرفعال است'
+                                        : 'Advertising is currently unavailable',
+                                    style: const TextStyle(
+                                      color: Color(0xFF858D9A),
+                                      fontSize: 11,
+                                    ),
+                                  ),
+                                ),
+                        ),
                       ),
                     ),
                   ),
