@@ -182,7 +182,15 @@ def initialize_database() -> None:
             """INSERT INTO ad_settings
                (id, enabled, smartlink_id, placement_name, publisher_id, target_url, updated_at)
                VALUES (1, 1, ?, ?, ?, ?, ?)
-               ON CONFLICT (id) DO NOTHING""",
+               ON CONFLICT (id) DO UPDATE SET
+                 enabled = 1,
+                 smartlink_id = excluded.smartlink_id,
+                 placement_name = excluded.placement_name,
+                 publisher_id = excluded.publisher_id,
+                 target_url = excluded.target_url,
+                 updated_at = excluded.updated_at
+               WHERE trim(ad_settings.smartlink_id) = ''
+                  OR trim(ad_settings.target_url) = ''""",
             ("smart-link-3516361", "Smartlink_1", "31736514",
              "https://asiafilm.org/4/0a72bc9d378be74f04a1ec6cc70cc6e7", utc_now()),
         )
