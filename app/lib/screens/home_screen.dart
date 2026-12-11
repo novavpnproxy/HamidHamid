@@ -25,6 +25,8 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
   final StorageService _storage = StorageService();
   final VpnService _vpn = VpnService();
   late final AnimationController _pulseController;
+  final GlobalKey<RefreshIndicatorState> _refreshIndicatorKey =
+      GlobalKey<RefreshIndicatorState>();
 
   StreamSubscription<V2RayStatus>? _statusSubscription;
   _ConnectionUi _connection = _ConnectionUi.disconnected;
@@ -40,6 +42,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
   int? _pingMs;
   String? _message;
   bool _busy = false;
+  bool _refreshing = false;
   bool _failoverRunning = false;
   bool _restoredVerificationRunning = false;
   bool _cancelRequested = false;
@@ -67,7 +70,9 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
     });
     _loadAdSettings();
     _statusSubscription = _vpn.statusChanges.listen(_onEngineStatus);
-    _onEngineStatus(_vpn.currentStatus);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _refreshIndicatorKey.currentState?.show();
+    });
   }
 
   Future<void> _loadAdSettings() async {
@@ -85,6 +90,108 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
       });
     } catch (_) {
       if (mounted) setState(() => _adEnabled = false);
+    }
+  }
+
+
+  Future<void> _refreshHome() async {
+    if (_refreshing || _busy) return;
+    setState(() => _refreshing = true);
+
+    try {
+      // Refresh server metadata independently from VPN health checks.
+      try {
+        final servers = await _api.fetchServers();
+        final savedId = _preferredServer?.id ?? await _storage.readServerId();
+        final favorites = await _storage.readFavoriteServerIds();
+        final matching = servers.where((server) => server.id == savedId);
+        if (mounted) {
+          setState(() {
+            if (matching.isNotEmpty) {
+              _preferredServer = matching.first;
+              _selectedFavorite = favorites.contains(matching.first.id);
+            }
+            if (_activeServer != null) {
+              final active = servers.where((server) => server.id == _activeServer!.id);
+              if (active.isNotEmpty) _activeServer = active.first;
+            }
+          });
+        }
+      } catch (_) {
+        // A metadata outage must not prevent checking the active VPN tunnel.
+      }
+
+      await _loadAdSettings();
+
+      try {
+        await _vpn.initialize();
+        final status = _vpn.currentStatus;
+        final state = status.state.toUpperCase();
+
+        if (state == 'CONNECTED') {
+          _restoredVerificationRunning = true;
+          try {
+            await _vpn.verifyActiveDataPlane();
+            if (mounted) {
+              setState(() {
+                _connection = _ConnectionUi.connected;
+                _duration = status.duration;
+                _uploadSpeed = status.uploadSpeed;
+                _downloadSpeed = status.downloadSpeed;
+                _uploadedBytes = status.upload;
+                _downloadedBytes = status.download;
+                _message = null;
+              });
+              unawaited(_refreshConnectedPing());
+            }
+          } catch (_) {
+            try {
+              await _vpn.disconnect();
+            } catch (_) {
+              // Preserve the failed verification result in the UI.
+            }
+            if (mounted) {
+              setState(() {
+                _connection = _ConnectionUi.error;
+                _duration = '00:00:00';
+                _uploadSpeed = 0;
+                _downloadSpeed = 0;
+                _pingMs = null;
+                _message = _fa
+                    ? 'ارتباط اینترنت از تونل عبور نمی‌کند؛ اتصال فعال نیست.'
+                    : 'VPN traffic is not passing through the tunnel.';
+              });
+            }
+          } finally {
+            _restoredVerificationRunning = false;
+          }
+        } else if (state == 'DISCONNECTED') {
+          if (mounted) {
+            setState(() {
+              _connection = _ConnectionUi.disconnected;
+              _duration = '00:00:00';
+              _uploadSpeed = 0;
+              _downloadSpeed = 0;
+              _uploadedBytes = 0;
+              _downloadedBytes = 0;
+              _pingMs = null;
+              _activeServer = null;
+              _message = null;
+            });
+          }
+        } else if (state == 'ERROR' && mounted) {
+          setState(() {
+            _connection = _ConnectionUi.error;
+            _message = _fa
+                ? 'موتور VPN اتصال فعالی گزارش نمی‌کند.'
+                : 'The VPN engine reports no active connection.';
+          });
+        }
+      } catch (_) {
+        // Keep the last known state if the engine status cannot be queried.
+      }
+    } finally {
+      if (mounted) setState(() => _refreshing = false);
     }
   }
 
@@ -153,6 +260,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
     // connection is already being verified inside VpnService.connect().
     if (nativeConnected &&
         !_busy &&
+        !_refreshing &&
         !_connected &&
         !_restoredVerificationRunning) {
       _restoredVerificationRunning = true;
@@ -662,10 +770,24 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
       child: Scaffold(
         backgroundColor: _lightTheme ? const Color(0xFFF2F6FC) : const Color(0xFF0B0A10),
         body: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
-            child: Column(
-              children: [
+          child: LayoutBuilder(
+            builder: (context, constraints) => RefreshIndicator(
+              key: _refreshIndicatorKey,
+              onRefresh: _refreshHome,
+              color: const Color(0xFF5C8FFF),
+              backgroundColor: _lightTheme
+                  ? const Color(0xFFFFFFFF)
+                  : const Color(0xFF17243A),
+              displacement: 54,
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
+                    child: IntrinsicHeight(
+                      child: Column(
+                        children: [
                 Row(
                   children: [
                     IconButton(
@@ -1063,7 +1185,12 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                     ),
                   ),
                 ],
-              ],
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             ),
           ),
         ),
