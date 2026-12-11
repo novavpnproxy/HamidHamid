@@ -24,7 +24,7 @@ jobs:
       run:
         working-directory: app
     env:
-      API_BASE_URL: ${{ vars.API_BASE_URL || 'https://nova-vpn-db.onrender.com' }}
+      API_BASE_URL: ${{ vars.API_BASE_URL || 'https://nova-vpn-clinet-db.onrender.com' }}
       EXPECTED_SHA1: 6ec31845b58003324b84d2dce2b2818d021a4b9c
     steps:
       - name: Check out repository
