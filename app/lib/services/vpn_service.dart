@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show InternetAddress;
 
 import 'package:flutter_v2ray_client/flutter_v2ray.dart';
 import 'package:flutter_wireguard_tunnel/flutter_wireguard_tunnel.dart';
@@ -269,30 +270,49 @@ class VpnService {
   }
 
   /// بررسی عبور واقعی ترافیک از مسیر VPN با درخواست HTTPS.
+  /// Confirm real HTTPS reachability through the active VPN tunnel.
+  ///
+  /// Do not depend on a single IP-echo provider: regional filtering or a
+  /// temporary outage at one provider must not incorrectly tear down a
+  /// healthy VPN session. Each independent endpoint is tried once.
   Future<void> _verifyDataPlane() async {
-    for (var attempt = 0; attempt < 3; attempt++) {
+    final probes = <({Uri uri, bool cloudflareTrace})>[
+      (uri: Uri.https('api.ipify.org', '/'), cloudflareTrace: false),
+      (uri: Uri.https('ipv4.icanhazip.com', '/'), cloudflareTrace: false),
+      (uri: Uri.https('checkip.amazonaws.com', '/'), cloudflareTrace: false),
+      (uri: Uri.https('www.cloudflare.com', '/cdn-cgi/trace'),
+        cloudflareTrace: true),
+    ];
+
+    for (final probe in probes) {
       try {
         final response = await http
             .get(
-              Uri.https('api.ipify.org', '/'),
-              headers: const {'Cache-Control': 'no-store'},
+              probe.uri,
+              headers: const {
+                'Cache-Control': 'no-store',
+                'Pragma': 'no-cache',
+              },
             )
-            .timeout(const Duration(seconds: 7));
-        final address = response.body.trim();
-        final octets = address.split('.');
-        final validIpv4 = octets.length == 4 &&
-            octets.every((part) {
-              final value = int.tryParse(part);
-              return value != null && value >= 0 && value <= 255;
-            });
-        if (response.statusCode == 200 && validIpv4) return;
+            .timeout(const Duration(seconds: 5));
+        if (response.statusCode != 200) continue;
+
+        String candidate = response.body.trim();
+        if (probe.cloudflareTrace) {
+          final ipLine = response.body
+              .split(RegExp(r'\\r?\\n'))
+              .where((line) => line.startsWith('ip='))
+              .firstOrNull;
+          if (ipLine == null) continue;
+          candidate = ipLine.substring(3).trim();
+        }
+
+        if (InternetAddress.tryParse(candidate) != null) return;
       } catch (_) {
-        // هنگام نصب routeهای VPN چند بار با فاصله کوتاه تلاش می‌کنیم.
-      }
-      if (attempt < 2) {
-        await Future<void>.delayed(const Duration(seconds: 1));
+        // Try the next independent HTTPS endpoint.
       }
     }
+
     throw const VpnDataPlaneException();
   }
 
