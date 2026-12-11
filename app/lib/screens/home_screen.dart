@@ -541,7 +541,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                   ),
                   child: ClipOval(
                     child: Image.asset(
-                      _lightTheme ? 'assets/brand/nova_logo_new.jpg' : 'assets/brand/nova_logo_dark.jpg',
+                      _lightTheme ? 'assets/brand/nova_logo_new.jpg' : 'assets/brand/nova_logo_new.jpg',
                       width: 206,
                       height: 206,
                       fit: BoxFit.cover,
@@ -712,7 +712,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                     ClipRRect(
                       borderRadius: BorderRadius.circular(15),
                       child: Image.asset(
-                        _lightTheme ? 'assets/brand/nova_logo_new.jpg' : 'assets/brand/nova_logo_dark.jpg',
+                        _lightTheme ? 'assets/brand/nova_logo_new.jpg' : 'assets/brand/nova_logo_new.jpg',
                         width: 52,
                         height: 52,
                         fit: BoxFit.cover,
