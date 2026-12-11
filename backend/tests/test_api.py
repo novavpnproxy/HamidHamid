@@ -384,3 +384,52 @@ def test_wireguard_invalid_key_and_missing_peer_fields_are_rejected():
     missing_peer = wireguard_profile().replace("AllowedIPs = 0.0.0.0/0, ::/0\n", "")
     with pytest.raises(ValidationError):
         main.ServerInput(name="WG", protocol="WIREGUARD", config=missing_peer)
+
+
+
+def test_smartlink_settings_are_publicly_readable_and_admin_managed(client):
+    public = client.get("/api/v1/ads")
+    assert public.status_code == 200
+    assert public.json() == {
+        "enabled": True,
+        "smartlink_id": "smart-link-3516361",
+        "placement_name": "Smartlink_1",
+        "publisher_id": "31736514",
+        "target_url": "https://asiafilm.org/4/0a72bc9d378be74f04a1ec6cc70cc6e7",
+    }
+
+    assert client.get("/api/v1/admin/ads").status_code == 401
+    headers = admin_headers(client)
+    current = client.get("/api/v1/admin/ads", headers=headers)
+    assert current.status_code == 200
+
+    updated = client.put(
+        "/api/v1/admin/ads",
+        headers=headers,
+        json={
+            "enabled": False,
+            "smartlink_id": "smart-link-3516361",
+            "placement_name": "Smartlink_1",
+            "publisher_id": "31736514",
+            "target_url": "https://asiafilm.org/4/0a72bc9d378be74f04a1ec6cc70cc6e7",
+        },
+    )
+    assert updated.status_code == 200
+    assert updated.json()["enabled"] is False
+    assert client.get("/api/v1/ads").json()["enabled"] is False
+
+
+def test_smartlink_settings_reject_non_https_urls(client):
+    headers = admin_headers(client)
+    response = client.put(
+        "/api/v1/admin/ads",
+        headers=headers,
+        json={
+            "enabled": True,
+            "smartlink_id": "smart-link-3516361",
+            "placement_name": "Smartlink_1",
+            "publisher_id": "31736514",
+            "target_url": "http://example.com/ad",
+        },
+    )
+    assert response.status_code == 422
