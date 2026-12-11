@@ -300,7 +300,7 @@ class VpnService {
         String candidate = response.body.trim();
         if (probe.cloudflareTrace) {
           var foundIp = false;
-          for (final line in response.body.split(RegExp(r'\\r?\\n'))) {
+          for (final line in response.body.split(String.fromCharCode(10)) {
             if (line.startsWith('ip=')) {
               candidate = line.substring(3).trim();
               foundIp = true;
