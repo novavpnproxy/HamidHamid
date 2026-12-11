@@ -92,6 +92,23 @@ class ApiService {
     return response;
   }
 
+  Future<Map<String, dynamic>> fetchAdSettings() async {
+    final response = await _client
+        .get(
+          _uri('/api/v1/ads'),
+          headers: const {'Cache-Control': 'no-store'},
+        )
+        .timeout(const Duration(seconds: 12));
+    if (response.statusCode != 200) {
+      throw ApiException('Ad settings unavailable (' + response.statusCode.toString() + ').');
+    }
+    final decoded = jsonDecode(response.body);
+    if (decoded is! Map<String, dynamic>) {
+      throw const FormatException('Invalid ad-settings response.');
+    }
+    return decoded;
+  }
+
   Future<List<VpnServer>> fetchServers() async {
     final response = await _client
         .get(
