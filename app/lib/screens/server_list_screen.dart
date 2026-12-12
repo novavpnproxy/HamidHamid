@@ -120,9 +120,12 @@ class _ServerListScreenState extends State<ServerListScreen> {
                                 ? '${groups[code]!.length} کانفیگ فعال'
                                 : '${groups[code]!.length} active configurations'),
                             trailing: Icon(_expandedCountries.contains(code)
-                                ? Icons.expand_less : Icons.expand_more),
+                                ? Icons.expand_less
+                                : Icons.expand_more),
                             onTap: () => setState(() {
-                              if (!_expandedCountries.add(code)) _expandedCountries.remove(code);
+                              if (!_expandedCountries.add(code)) {
+                                _expandedCountries.remove(code);
+                              }
                             }),
                           ),
                           if (_expandedCountries.contains(code))

@@ -100,7 +100,7 @@ class ApiService {
         )
         .timeout(const Duration(seconds: 12));
     if (response.statusCode != 200) {
-      throw ApiException('Ad settings unavailable (' + response.statusCode.toString() + ').');
+      throw ApiException('Ad settings unavailable (${response.statusCode}).');
     }
     final decoded = jsonDecode(response.body);
     if (decoded is! Map<String, dynamic>) {

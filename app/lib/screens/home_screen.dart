@@ -34,7 +34,6 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
   VpnServer? _preferredServer;
   String _language = 'fa';
   bool _lightTheme = false;
-  String _duration = '00:00:00';
   int _uploadSpeed = 0;
   int _downloadSpeed = 0;
   int _uploadedBytes = 0;
@@ -135,7 +134,6 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
             if (mounted) {
               setState(() {
                 _connection = _ConnectionUi.connected;
-                _duration = status.duration;
                 _uploadSpeed = status.uploadSpeed;
                 _downloadSpeed = status.downloadSpeed;
                 _uploadedBytes = status.upload;
@@ -153,7 +151,6 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
             if (mounted) {
               setState(() {
                 _connection = _ConnectionUi.error;
-                _duration = '00:00:00';
                 _uploadSpeed = 0;
                 _downloadSpeed = 0;
                 _pingMs = null;
@@ -169,7 +166,6 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
           if (mounted) {
             setState(() {
               _connection = _ConnectionUi.disconnected;
-              _duration = '00:00:00';
               _uploadSpeed = 0;
               _downloadSpeed = 0;
               _uploadedBytes = 0;
@@ -223,7 +219,6 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                 ? 'در حال بررسی عبور ترافیک…'
                 : 'Verifying VPN traffic…';
           }
-          _duration = status.duration;
           break;
         case 'CONNECTING':
           if (_connection != _ConnectionUi.connected &&
@@ -237,7 +232,6 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
         case 'DISCONNECTED':
           if (!_failoverRunning || _connection == _ConnectionUi.disconnecting) {
             _connection = _ConnectionUi.disconnected;
-            _duration = '00:00:00';
             _uploadSpeed = 0;
             _downloadSpeed = 0;
             _uploadedBytes = 0;
@@ -385,7 +379,6 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
         setState(() {
           _connection = _ConnectionUi.disconnected;
           _activeServer = null;
-          _duration = '00:00:00';
         });
       }
     } catch (_) {

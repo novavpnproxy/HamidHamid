@@ -84,8 +84,8 @@ class _SplashScreenState extends State<SplashScreen>
                           color: Color(0xFF3B82F6),
                         ),
                       ),
-                      SizedBox(height: 30),
-                      Text(
+                      const SizedBox(height: 30),
+                      const Text(
                         'NOVA VPN',
                         textAlign: TextAlign.center,
                         style: TextStyle(
@@ -95,9 +95,9 @@ class _SplashScreenState extends State<SplashScreen>
                           color: Color(0xFFF2F5FA),
                         ),
                       ),
-                      SizedBox(height: 14),
-                      SizedBox(height: 18),
-                      Text(
+                      const SizedBox(height: 14),
+                      const SizedBox(height: 18),
+                      const Text(
                         'اتصال هوشمند، سریع و امن',
                         textAlign: TextAlign.center,
                         textDirection: TextDirection.rtl,
@@ -107,8 +107,8 @@ class _SplashScreenState extends State<SplashScreen>
                           color: Color(0xFFD4DCE8),
                         ),
                       ),
-                      SizedBox(height: 34),
-                      SizedBox(
+                      const SizedBox(height: 34),
+                      const SizedBox(
                         width: 92,
                         child: LinearProgressIndicator(
                           minHeight: 3,

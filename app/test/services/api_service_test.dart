@@ -43,7 +43,7 @@ void main() {
       final client = MockClient((request) async {
         expect(request.headers['cache-control'], 'no-store');
         if (request.url.path == '/api/v1/vox/locations') {
-          return http.Response('{\"detail\":\"not configured\"}', 503);
+          return http.Response('{"detail":"not configured"}', 503);
         }
         expect(request.url.path, '/api/v1/servers');
 
