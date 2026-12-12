@@ -113,3 +113,12 @@ Follow-up build preparation:
 - Workflow commits: f43291b3305183dc31391020f2a16a275cf32d76 and a2758b8a6fc9602c2dd4097c1f450a96d33f5eff. Both workflow revisions and this progress log are fetched again after commit.
 - GitHub Actions run results could not be obtained from the available commit-run lookup because that endpoint is limited to pull-request-triggered runs. Combined commit status returned no status checks. Therefore no CI success, JUnit pass, APK build, or device traffic result is claimed.
 - Next gate: obtain the actual push-triggered workflow run and inspect job steps/logs; if successful, download and verify the APK artifact, then test it on an Android device using a valid authorized VPN profile.
+
+
+## Two-hour session countdown repair — 2026-12-12
+
+- Restored a real one-second countdown in `app/lib/services/vpn_service.dart`: each connected session starts at 7,200 seconds; the service publishes remaining seconds through `sessionRemainingSeconds`; at zero it calls the actual Xray or WireGuard stop method. If stop does not complete, the service retries every five seconds until a disconnected state is observed.
+- Updated `app/lib/screens/home_screen.dart` to show the session countdown as `HH:MM:SS`, starting at `02:00:00`, in 22sp bold type. The color is green/teal in both themes (dark theme uses a brighter teal); it is no longer white or the engine's elapsed-duration string.
+- Commits: service `139a6e6f958944aea0b0eca878de33bb6096fc8e`; home UI `765a8e864e96d4a18d361b79dbf41a5be3bb8cfe`.
+- GitHub Actions was triggered for both commits. At the time of this log update, CI and signed-release build are still running; no successful APK build or physical-device two-hour expiry test is claimed yet.
+- Required verification: inspect both workflow runs, confirm Flutter analysis/tests and APK artifact/release build, then install on Android and verify countdown plus actual tunnel shutdown at expiry.
