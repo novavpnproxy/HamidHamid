@@ -159,7 +159,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                     ),
                     value: _lightTheme,
-                    activeColor: const Color(0xFF2878E8),
+                    activeThumbColor: const Color(0xFF2878E8),
                     onChanged: _changeTheme,
                     dense: true,
                   ),
