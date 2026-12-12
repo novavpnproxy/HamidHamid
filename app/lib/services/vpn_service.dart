@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'dart:io' show InternetAddress;
 
 import 'package:flutter_v2ray_client/flutter_v2ray.dart';
@@ -38,11 +39,16 @@ class VpnService {
   static bool _sessionStarted = false;
   static int _sessionGeneration = 0;
 
+  /// Remaining seconds are exposed to the home screen as a real session countdown.
+  static final ValueNotifier<int?> sessionRemainingSeconds =
+      ValueNotifier<int?>(null);
+
   static void _cancelSessionTimer() {
     _sessionGeneration++;
     _sessionTimer?.cancel();
     _sessionTimer = null;
     _sessionStarted = false;
+    sessionRemainingSeconds.value = null;
   }
 
   static void _startSessionTimer() {
@@ -50,9 +56,21 @@ class VpnService {
 
     _sessionStarted = true;
     final generation = ++_sessionGeneration;
+    sessionRemainingSeconds.value = _sessionLimit.inSeconds;
 
-    _sessionTimer = Timer(_sessionLimit, () {
-      unawaited(_stopExpiredSession(generation));
+    _sessionTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (generation != _sessionGeneration || !_sessionStarted) {
+        timer.cancel();
+        return;
+      }
+
+      final remaining = (sessionRemainingSeconds.value ?? 0) - 1;
+      sessionRemainingSeconds.value = remaining < 0 ? 0 : remaining;
+
+      if (remaining <= 0) {
+        timer.cancel();
+        unawaited(_stopExpiredSession(generation));
+      }
     });
   }
 
