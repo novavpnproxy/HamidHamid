@@ -122,3 +122,13 @@ Follow-up build preparation:
 - Commits: service `139a6e6f958944aea0b0eca878de33bb6096fc8e`; home UI `765a8e864e96d4a18d361b79dbf41a5be3bb8cfe`.
 - GitHub Actions was triggered for both commits. At the time of this log update, CI and signed-release build are still running; no successful APK build or physical-device two-hour expiry test is claimed yet.
 - Required verification: inspect both workflow runs, confirm Flutter analysis/tests and APK artifact/release build, then install on Android and verify countdown plus actual tunnel shutdown at expiry.
+
+
+## Copilot analyzer repair merged and signed release started — 2026-12-12
+
+- Reviewed PR #3 (`fix/flutter-analyzer-diagnostics`), including its file-level diff. It removes the obsolete home-screen engine-duration state that was causing analyzer diagnostics and applies formatting/API/const fixes in server list, settings, splash, API service, and API test files. It does not modify release signing secrets or workflow configuration.
+- Merged PR #3 to `main` using squash after confirming its base was the current project head. Merge commit: `bd80d7db05544aa7c08bedefbd1d2cc5d963cb9f`.
+- Previous signed release run `48954700940`: signing configuration step succeeded, but analyzer failed; APK build and certificate verification were skipped.
+- New signed release run `48975520020` started on the merged `main` commit. It uses the repository's four private signing secrets and checks expected SHA-1 `6ec31845b58003324b84d2dce2b2818d021a4b9c` plus Android versionCode 2131 before artifact upload.
+- New CI run `48975520032` also started. At log update time, both runs are still in progress; no APK artifact or successful certificate verification is yet confirmed.
+- Next verification: confirm both workflows complete, signed artifact is uploaded, SHA-1/version checks pass, then install and test on Android.
