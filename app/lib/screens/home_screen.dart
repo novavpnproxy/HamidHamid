@@ -857,12 +857,30 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                 ),
                 if (_connected) ...[
                   const SizedBox(height: 7),
-                  Text(
-                    _duration,
-                    style: const TextStyle(
-                        color: Color(0xFF8F8D99),
-                        fontSize: 11,
-                        fontFeatures: [FontFeature.tabularFigures()]),
+                  ValueListenableBuilder<int?>(
+                    valueListenable: VpnService.sessionRemainingSeconds,
+                    builder: (context, remainingSeconds, _) {
+                      final totalSeconds =
+                          remainingSeconds ?? const Duration(hours: 2).inSeconds;
+                      final hours = (totalSeconds ~/ 3600).toString().padLeft(2, '0');
+                      final minutes = ((totalSeconds % 3600) ~/ 60)
+                          .toString()
+                          .padLeft(2, '0');
+                      final seconds = (totalSeconds % 60).toString().padLeft(2, '0');
+                      return Text(
+                        '$hours:$minutes:$seconds',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: _lightTheme
+                              ? const Color(0xFF176B58)
+                              : const Color(0xFF62DDB2),
+                          fontSize: 22,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1.1,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      );
+                    },
                   ),
                 ],
                 const SizedBox(height: 24),
